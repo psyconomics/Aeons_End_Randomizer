@@ -2010,12 +2010,14 @@ function renderNewExpedition() {
     const activeSetups = (AEONS_DATA.marketSetups || []).filter(
       (s) => !s.hidden && app.options.activeMarketSetupIds.includes(s.id)
     );
-    select.innerHTML = activeSetups
+    // Default "Zufall" (value ""): resolveMarketSetup() fällt dann auf pickActiveMarketSetup()
+    // zurück und wählt seed-deterministisch eines der in den Optionen aktiven Setups (bzw. das
+    // Zufalls-Setup, falls keines aktiv ist). Das tatsächlich gewählte Setup steht danach in
+    // plan.marketSetupName (Aufbau-Marktplatz, Sieges-Screen).
+    select.innerHTML = '<option value="">Zufall</option>' + activeSetups
       .map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`)
       .join('');
-    if (!activeSetups.length) {
-      select.innerHTML = '<option value="">(kein Setup aktiv — Zufalls-Setup wird verwendet)</option>';
-    }
+    select.value = '';
   }
 }
 
@@ -2685,6 +2687,9 @@ function fightDurationMs(entry) {
 function renderVictory() {
   updateNewExpeditionAvailability();
   el('victoryScore').textContent = `Score: ${app.runtime.score}`;
+  const setupEl = el('victoryMarketSetup');
+  setupEl.textContent = app.plan.marketSetupName ? `Marktplatz-Setup: ${app.plan.marketSetupName}` : '';
+  setupEl.hidden = !app.plan.marketSetupName;
   renderExpeditionAchievements('victoryAchievementsPanel', 'victoryAchievementsGrid');
 
   // Party-Recap: reine Info-Chips (nicht klickbar), analog zur Tier-Chip-Optik aus den Optionen

@@ -99,7 +99,7 @@
 
     <div class="panel">
       <div class="panel__title">Marktplatz-Setup</div>
-      <p class="panel__hint">Wähle, mit welchen Kosten-Einschränkungen die 4 Zauber / 3 Kristalle / 2 Artefakte des Start-Marktplatzes gezogen werden. Mehrere Setups können gleichzeitig aktiv sein — bei jeder neuen Expedition wird eines davon deterministisch über den Seed ausgewählt. Farben: Violett = Kristall, Blau = Artefakt, Beige = Zauber.</p>
+      <p class="panel__hint">Wähle, mit welchen Kosten-Einschränkungen die 4 Zauber / 3 Kristalle / 2 Artefakte des Start-Marktplatzes gezogen werden. Aktive Setups stehen bei der Expeditionserstellung zur Auswahl und bilden den Pool für „Zufall“. Farben: Violett = Kristall, Blau = Artefakt, Beige = Zauber.</p>
       <div id="optionsMarketSetups"></div>
     </div>
 
@@ -564,6 +564,7 @@
       <h1 class="victory-hero__title">Expedition vollendet</h1>
       <p class="victory-hero__score" id="victoryScore"></p>
       <p class="victory-hero__duration" id="victoryTotalDuration"></p>
+      <p class="victory-hero__duration" id="victoryMarketSetup" hidden></p>
     </div>
 
     <div class="panel panel--achievements" id="victoryAchievementsPanel" hidden>
@@ -630,6 +631,6 @@
 <script src="plan.js?v=20260925-2"></script>
 <script src="achievements.js?v=20261006-2"></script>
 <script src="treasure-icons.js?v=20261007-1"></script>
-<script src="app.js?v=20261212-2"></script>
+<script src="app.js?v=20261212-3"></script>
 </body>
 </html>
