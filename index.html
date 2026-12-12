@@ -6,7 +6,7 @@
 <title>Chronik der Feste — (Expeditions-Generator)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261008-8">
+<link rel="stylesheet" href="styles.css?v=20261212-1">
 
 <!-- PWA / "Zum Home-Bildschirm hinzufügen" auf iPad -->
 <link rel="manifest" href="manifest.json">
@@ -231,6 +231,21 @@
       <button class="btn btn--primary" id="btnBuildPartyNext">Weiter</button>
     </div>
   </section>
+
+  <!-- Magier-Auswahl-Overlay (Charakterauswahl): bewusster Tausch eines Vorschlags gegen einen
+       beliebigen anderen Magier der aktiven Erweiterungen. Nutzt die vorhandene
+       .tablet-overlay-Mechanik (open/closeTabletOverlay), siehe renderMagePicker() in app.js. -->
+  <div class="tablet-overlay" id="overlayMagePicker" hidden>
+    <div class="panel tablet-overlay__panel mage-picker">
+      <div class="tablet-overlay__head">
+        <div class="panel__title" style="margin-bottom:0;" id="magePickerTitle">Magier tauschen</div>
+        <button class="tablet-overlay__close" id="btnCloseMagePicker" aria-label="Schließen">&times;</button>
+      </div>
+      <input type="search" class="mage-picker__search" id="magePickerSearch" placeholder="Name oder Titel suchen…" autocomplete="off">
+      <div class="mage-picker__list" id="magePickerList"></div>
+      <div class="mage-picker__foot" id="magePickerInfo"></div>
+    </div>
+  </div>
 
   <!-- ===================== Aufbau 3b: Marktplatz-Vorschau ===================== -->
   <section class="screen" id="screen-build-market">
@@ -615,6 +630,6 @@
 <script src="plan.js?v=20260925-2"></script>
 <script src="achievements.js?v=20261006-2"></script>
 <script src="treasure-icons.js?v=20261007-1"></script>
-<script src="app.js?v=20261009-1"></script>
+<script src="app.js?v=20261212-2"></script>
 </body>
 </html>

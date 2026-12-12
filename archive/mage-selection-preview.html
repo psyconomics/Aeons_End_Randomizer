@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vorschlag: Magier neu würfeln / bewusst wählen</title>
+<style>
+:root{--void:#0e0d14;--deep:#171a2e;--deep-2:#1f2340;--aetherium:#7c5cff;--breach:#34d0c4;--parchment:#e8e1cf;--parchment-dim:#b9b2a0;--ember:#c1443b;--line:rgba(232,225,207,.14);--select:#57d768;
+--color-magier:#9fb2c8;--color-magier-dim:#232b36;--tier-s:#ffd54f;--tier-a:#57d768;--tier-b:#34d0c4;--tier-c:#e0b968;--tier-d:#b5453d;--card-w:240px;--card-h:300px;
+--serif-display:'Friz Quadrata',Copperplate,'Cinzel',Georgia,serif;--serif-body:Charter,Georgia,serif;--sans:'Work Sans',-apple-system,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--void);color:var(--parchment);font-family:var(--serif-body);padding:28px 20px 60px}
+.wrap{max-width:1120px;margin:0 auto}
+.progress{font:.8rem var(--sans);color:var(--parchment-dim);letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
+h1{font-family:var(--serif-display);font-weight:400;font-size:1.9rem;margin:0 0 6px}
+.lede{color:var(--parchment-dim);margin:0 0 18px}
+.panel{background:var(--deep);border:1px solid var(--line);border-radius:12px;padding:18px}
+.panel__title{font-family:var(--serif-display);font-size:1.15rem;display:flex;gap:10px;align-items:center}
+.count{font:.8rem var(--sans);background:var(--deep-2);border:1px solid var(--line);border-radius:99px;padding:2px 10px}
+.hint{color:var(--parchment-dim);font-size:.92rem;margin:6px 0 16px}
+.grid{display:flex;flex-wrap:wrap;gap:16px}
+.slot{width:var(--card-w)}
+.card{position:relative;width:var(--card-w);height:var(--card-h);border-radius:12px;border:2px solid var(--line);background:linear-gradient(160deg,var(--color-magier-dim),#14161f);padding:16px 16px 14px;display:flex;flex-direction:column;cursor:pointer;overflow:hidden;transition:border-color .15s,transform .15s}
+.card:hover{border-color:var(--color-magier);transform:translateY(-2px)}
+.card.selected{border-color:var(--select);box-shadow:0 0 0 2px rgba(87,215,104,.25)}
+.card.disabled{opacity:.45;cursor:not-allowed}
+.card__name{font-family:var(--serif-display);font-size:1.25rem;color:var(--color-magier);padding-right:34px}
+.card__title{font-size:.85rem;color:var(--parchment-dim);font-style:italic;margin:2px 0 10px}
+.card__effect{font-size:.82rem;line-height:1.35;overflow:hidden;flex:1}
+.card__meta{font:.7rem var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--parchment-dim);margin-top:8px}
+.card.flash{animation:flash .5s}
+@keyframes flash{0%{filter:brightness(2)}100%{filter:none}}
+.tier{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 6px;border-radius:50%;font-family:var(--serif-display);font-size:.92rem;color:var(--void);border:1px solid rgba(0,0,0,.3);box-shadow:0 1px 3px rgba(0,0,0,.45)}
+.card .tier{position:absolute;top:10px;right:10px}
+.tier.S{background:var(--tier-s)}.tier.A{background:var(--tier-a)}.tier.B{background:var(--tier-b)}.tier.C{background:var(--tier-c)}.tier.D{background:var(--tier-d);color:var(--parchment)}
+.actions-row{display:flex;gap:8px;margin-top:8px}
+.btn{font:600 .85rem var(--sans);border-radius:8px;border:1px solid var(--line);background:var(--deep-2);color:var(--parchment);padding:9px 12px;cursor:pointer;min-height:42px}
+.btn:hover{border-color:var(--breach)}
+.btn--slot{flex:1}
+.btn--primary{background:var(--aetherium);border-color:var(--aetherium)}
+.btn--primary:disabled{opacity:.4;cursor:not-allowed}
+.btn--ghost{background:transparent}
+.actions{display:flex;justify-content:space-between;margin-top:20px}
+.synergy{margin-top:16px;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--deep-2);font-size:.92rem}
+.synergy b{font-family:var(--serif-display);font-weight:400}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:var(--deep-2);border:1px solid var(--line);padding:10px 16px;border-radius:10px;font:.9rem var(--sans);opacity:0;transition:.25s;pointer-events:none;z-index:50}
+.toast.show{opacity:1;transform:translateX(-50%)}
+/* Overlay */
+.ov{position:fixed;inset:0;background:rgba(5,5,10,.78);display:none;align-items:center;justify-content:center;z-index:40;padding:16px}
+.ov.open{display:flex}
+.sheet{background:var(--deep);border:1px solid var(--line);border-radius:14px;width:min(640px,100%);max-height:88vh;display:flex;flex-direction:column}
+.sheet__head{padding:16px 18px 10px;border-bottom:1px solid var(--line)}
+.sheet__head h2{font-family:var(--serif-display);font-weight:400;font-size:1.2rem;margin:0 0 10px}
+.search{width:100%;padding:11px 12px;border-radius:8px;border:1px solid var(--line);background:var(--void);color:var(--parchment);font:1rem var(--sans)}
+.sheet__body{overflow:auto;padding:6px 10px 14px}
+.grp{font:.72rem var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--parchment-dim);padding:12px 8px 4px}
+.row{display:flex;align-items:center;gap:12px;padding:9px 8px;border-radius:8px;cursor:pointer;min-height:48px}
+.row:hover{background:var(--deep-2)}
+.row.off{opacity:.4;cursor:not-allowed}
+.row.off:hover{background:none}
+.row__name{font-family:var(--serif-display);font-size:1.02rem}
+.row__title{color:var(--parchment-dim);font-size:.85rem;font-style:italic}
+.row__tag{margin-left:auto;font:.72rem var(--sans);color:var(--parchment-dim);text-align:right}
+.sheet__foot{padding:10px 18px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;font:.82rem var(--sans);color:var(--parchment-dim)}
+.note{max-width:1120px;margin:34px auto 0;padding:14px 16px;border:1px dashed var(--line);border-radius:10px;color:var(--parchment-dim);font:.85rem/1.5 var(--sans)}
+.note b{color:var(--parchment)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="progress">Aufbau · 1 / 4</div>
+  <h1>Aufbau — Charakterauswahl</h1>
+  <p class="lede" id="seedLine">Seed: 7K3F-2QX9 · 4 Spieler: einfaches Spiel</p>
+
+  <div class="panel">
+    <div class="panel__title">Magier-Vorschläge <span class="count" id="count"></span></div>
+    <p class="hint" id="hint"></p>
+    <div class="grid" id="grid"></div>
+    <div class="synergy" id="synergy" hidden></div>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn--ghost">Zurück</button>
+    <button class="btn btn--primary" id="next">Weiter</button>
+  </div>
+</div>
+
+<div class="ov" id="ov">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="sheet__head">
+      <h2 id="ovTitle">Magier tauschen</h2>
+      <input class="search" id="search" type="search" placeholder="Name oder Titel suchen…">
+    </div>
+    <div class="sheet__body" id="ovBody"></div>
+    <div class="sheet__foot"><span id="ovInfo"></span><button class="btn btn--ghost" id="ovClose">Abbrechen</button></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<div class="note">
+  <b>Prototyp:</b> Interaktiv — Karte anklicken = auswählen, 🎲 = diesen Magier neu würfeln (kommt nie ein bereits gezeigter), „Tauschen“ = bewusst aus der Liste wählen.
+  Daten und Tiers stammen aus der App; die Start-Vorschläge sind hier nur Beispiel-Werte.
+  <br><button class="btn" id="reset" style="margin-top:10px;min-height:34px">Zurücksetzen</button>
+  <button class="btn" id="oneMore" style="margin-top:10px;min-height:34px">Spieleranzahl wechseln (2/3/4)</button>
+</div>
+
+<script>
+const MAGES=[{"id":"Adelheim","n":"Adelheim","t":"Riss-Magier-Waffenschmied","x":"AE","r":"A","e":"Im Erzfeind-Zug während der Erzfeind-Aktion: Zieht ihr einen ANGRIFF oder PLAN? Wirf ihn ab. Er wird nicht ausgeführt und ihr zieht keinen Ersatz."},{"id":"Brama","n":"Brama","t":"Riss-Magier-Älteste","x":"AE","r":"D","e":"In Deinem Spieler-Zug während Aktionen ausführen: Wähle 1 Spieler, der 4 Leben heilt."},{"id":"Jian","n":"Jian","t":"Riss-Magier-Waise","x":"AE","r":"B","e":"In Deinem Spieler-Zug während Aktionen ausführen: Wähle 1 Spieler und wirke 1 seiner gebundenen Zauber. Der Zauber bleibt gebunden. Dann wirke diesen Zauber erneut (und er wird abgelegt, wie üblich)."},{"id":"Kadir","n":"Kadir","t":"Riss-Magier-Forscherin","x":"AE","r":"B","e":"Im Spieler-Zug Deiner Wahl während Aktionen ausführen: Der Spieler darf bis zu 3 Zauber aus seinem Ablagestapel zurück auf die Hand nehmen. Dann darf er bis zu 2 Zauber an jeden seiner aktiven Risse binden."},{"id":"Lash","n":"Lash","t":"Riss-Magier-Späher","x":"AE","r":"A","e":"Im Spieler-Zug Deiner Wahl während Aktionen ausführen: Mische die Spieler-Reihenfolgekarte 1 Spielers deiner Wahl zurück in das Reihenfolgedeck und füge diesem Spieler 1 Schaden zu."},{"id":"Mist","n":"Mist","t":"Kapitänin der Dolchspitze","x":"AE","r":"C","e":"In Deinem Spieler-Zug während Aktionen ausführen: Wähle 1 anderen Spieler, der 4 Karten zieht."},{"id":"Phaedraxa","n":"Phaedraxa","t":"Riss-Magier-Seherin","x":"AE","r":"B","e":"Direkt nachdem ihr eine Reihenfolgekarte Gezogen habt: Verhindere in diesem Zug allen Schaden, der den Spielern wie auch der Feste der letzten Ruhe zugefügt wird."},{"id":"Xaxos","n":"Xaxos","t":"Riss-Magier-Adept","x":"AE","r":"C","e":"Im Spieler-Zug Deiner Wahl während Aktionen ausführen: Erhalte insgesamt 4 Energie und verteile sie auf andere Spieler deiner Wahl. Decke alle noch verdeckten Reihenfolgekarten auf und lege sie in einer Reihenfolge deiner Wahl verdeckt zurück."},{"id":"Inco","n":"Inco","t":"Kind der Natur","x":"IW","r":"C","e":"In deinem Spieler-Zug während Aktionen ausführen: Wirke beliebig viele gebundene Rosendornen (bei 1 oder mehr Spielern) mit jeweils +2 Schaden."},{"id":"Razra","n":"Razra","t":"Riss-Magier-Bändigerin","x":"IW","r":"A","e":"In deinem Spieler-Zug während Aktionen ausführen: Zerstöre 1 Reißer-Karte auf deiner Hand. Erwirb gratis 1 Reißer-Karte von deinem Reißer-Stapel, die bis zu 3 Æ mehr kostet. Nimm sie direkt auf die Hand. ODER Nimm alle Reißer-Karten aus deinem Ablagestapel zurück auf die Hand."},{"id":"LegacyGreen","n":"Elariel","t":"Runenschützin","x":"Legacy","r":"S","e":"In deinem Schritt Aktionen ausführen: Wähle 1 Spieler, der 3 Leben heilt. UND Wähle 1 anderen Spieler, der 2 Energie erhält."},{"id":"LegacyYellow","n":"Radhan","t":"Riss-Springer","x":"Legacy","r":"S","e":"In deinem Schritt Aktionen ausführen: Erwirb gratis 1 Zauber deiner Wahl. Du darfst 1 anderen Spieler wählen, der ihn auf die Hand nimmt. UND Wähle 1 Spieler. Dieser Spieler darf 1 Zauber seiner Wahl aus seinem Ablagestapel zurück auf die Hand nehmen."},{"id":"LegacyOrange","n":"Bruno","t":"Funkenbrecher","x":"Legacy","r":"S","e":"In deinem Schritt Aktionen ausführen: Wähle 1 Spieler und wirke 1 seiner gebundenen Zauber. Dieser Zauber: +1 Schaden und er bleibt gebunden. UND Füge 1 Monster deiner Wahl 3 Schaden zu."},{"id":"LegacyBlue","n":"Lanariel","t":"Kristallhüterin","x":"Legacy","r":"B","e":"In deinem Schritt Aktionen ausführen: Jeder andere Spieler zieht 2 Karten. UND Decke alle Reihenfolgekarten auf. Lege sie in einer Reihenfolge deiner Wahl verdeckt zurück."},{"id":"Indira","n":"Indira","t":"Riss-Magier-Lehrling","x":"OD","r":"D","e":"In Deinem Spieler-Zug während Zauber wirken: Wirke eine Anzahl Zauber deiner Wahl direkt von deiner Hand. +1 Schaden für jeden so gewirkten Zauber. Dann darfst du 1 Karte deiner Wahl in deinem Ablagestapel zerstören."},{"id":"Remnant","n":"Reliquior","t":"Ätherisches Wesen","x":"OD","r":"D","e":"In Deinem Spieler-Zug während Aktionen ausführen: Wähle 1 anderen Spieler, der 2 Karten von seinem Ablagestapel zurück auf die Hand nimmt. ODER Die Feste der letzten Ruhe heilt 5 Leben."},{"id":"Nook","n":"Nook","t":"Orb-Rufer","x":"SD","r":"C","e":"In deinem Spielzug während Aktionen ausführen: Du darfst 1 Karte auf deiner Hand oder in deinem Ablagestapel zerstören. Erhalte 4 Æ. Den nächsten Zauber, den du in diesem Zug erwirbst, darfst du direkt auf die Hand nehmen."},{"id":"Mazra","n":"Mazra","t":"Belesene Riss-Magierin","x":"TA","r":"A","e":"In deinem Spieler-Zug während Aktionen ausführen: Zerstöre 1 Mazra-Karte auf deiner Hand. Erwirb gratis 1 Mazra-Karte von deinem Forschungs-Stapel, die bis zu 3 Æ mehr kostet. Nimm sie direkt auf die Hand. ODER Nimm alle Mazra-Karten aus deinem Ablagestapel zurück auf die Hand."},{"id":"Qu","n":"Qu","t":"Erbauer und Zerstörerin","x":"TA","r":"B","e":"In deinem Spieler-Zug während Aktionen ausführen: Bist du in Zerstörerin-Gestalt? Wirke bis zu 2 gebundene Zauber mit unterschiedlichen Namen von 1 oder mehr Spielern. Bist du in Erbauerin-Gestalt? Wähle 1 Spieler, der bis zu 2 Zauber aus seinem Ablagestapel an seine aktiven Risse bindet. Drehe danach dein Gestalt-Plättchen auf die andere Seite."},{"id":"Nym","n":"Nym","t":"Riss-Magier-Lehrling","x":"Depths","r":"D","e":"In Deinem Spieler-Zug während Aktionen ausführen: Sieh dir die oberste Erzfeind-Karte an und wirf sie ab. Hast du einen ANGRIFF gesehen, wiederhole das (1x)."},{"id":"Reeve","n":"Reeve","t":"Riss-Magier-Elite","x":"Depths","r":"S","e":"In Deinem Spieler-Zug während Aktionen ausführen: Füge 1 Monster 5 Schaden zu. Füge 1 anderen Monster 3 Schaden zu."},{"id":"Zhana","n":"Z'hana","t":"Abtrünnige Riss-Magierin","x":"Depths","r":"S","e":"In Deinem Spieler-Zug während Aktionen ausführen: Die Feste der letzten Ruhe heilt 7 Leben."},{"id":"Malastar","n":"Malastar","t":"Riss-Magier-Mentor","x":"Nameless","r":"C","e":"In Deinem Spieler-Zug während Aktionen ausführen: Erwirb 1 Zauber deiner Wahl gratis. Du darfst diesen Zauber sofort an den aktiven Riss 1 Spielers deiner Wahl binden."},{"id":"Sahala","n":"Sahala","t":"Riss-Magier-Orakel","x":"NA","r":"C","e":"In deinem Spieler-Zug während Zauber wirken oder Aktionen ausführen: Sieh dir die obersten 3 Karten deines Decks an. Siehst du Zauber? Nimm 1 davon auf die Hand. Ist kein Zauber an deinen Gestirn-Riss gebunden? Binde bis zu 2 Zauber von deiner Hand an deinen aktiven Gestirn-Riss."},{"id":"Gygar","n":"Gygar","t":"Herr der Gezeiten","x":"NA","r":"C","e":"In deinem Spieler-Zug während Aktionen ausführen: Lege 1 Flut-Plättchen auf deinen Gezeiten-Riss. ODER Wirke 1 an deinen Gezeiten-Riss gebundenen Zauber. Erhalte 2 Energie."},{"id":"Soskel","n":"Soskel","t":"Riss-Magier-Aristokrat","x":"NA","r":"A","e":"In deinem Spieler-Zug während Aktionen ausführen: Wähle 1 Spieler. Dann wähle: Lege 1 Aufladung auf einen seiner Risse ohne Aufladung. ODER Lege 1 Aufladung von einem seiner Risse ab. Diese Spieler heilt 4 Leben."},{"id":"Taqren","n":"Taqren","t":"Der Schild","x":"NA","r":"B","e":"In deinem Spieler-Zug während Aktionen ausführen: Bündele 1 Riss deiner Wahl (bei 1 Spieler deiner Wahl). Wähle 1 Spieler, der 1 Leben für jeden deiner aktiven Risse heilt."},{"id":"Talix","n":"Talix","t":"Die Kette","x":"NA","r":"C","e":"In deinem Spieler-Zug während Aktionen ausführen: Die Feste heilt 5 Leben. ODER Zerstöre 2 Funken auf deiner Hand. Ist das passiert? Mische deine Reihenfolgekarte in das Reihenfolgedeck."},{"id":"Rhia","n":"Rhia","t":"Riss-Magier-Schatzjägerin","x":"NA","r":"B","e":"In deinem Spieler-Zug während Aktionen ausführen: Lege 1 Karte von deiner Hand oder deinem Ablagestapel zurück auf ihren Vorrat. War es ein Artefakt? Erwirb gratis 1 Karte, die bis zu 3 Æ mehr kostet. Andernfalls erwirb gratis 1 Karte, die bis zu 2 Æ mehr kostet. Nimm die Karte immer direkt auf die Hand."},{"id":"Claudia","n":"Claudia","t":"Riss-Magier-Prospektorin","x":"NA","r":"S","e":"Im Spieler-Zug eines anderen Spielers während Aktionen ausführen: Dieser Spieler erhält 2 Æ. Wenn er das nächste Mal in diesem Zug eine Karte erwirbt, erwirbst du gratis 1 Karte des gleichen Vorrats. ODER Der Spieler erhält 5 Æ."},{"id":"Lost","n":"Lost","t":"Lebendige Schmiede","x":"NA","r":"S","e":"In deinem Spieler-Zug während Aktionen ausführen: Nimm bis zu 4 Karten mit Kosten von 0 Æ aus deinem Ablagestapel zurück auf die Hand."},{"id":"Sparrow","n":"Sparrow","t":"Riss-Magier-Soldatin","x":"TV","r":"D","e":"In Deinem Spieler-Zug während Aktionen ausführen: Wähle 4x je 1 Spieler und bündele 1 seiner Risse. ODER Wähle 1 anderen Spieler ohne dunkle Risse. Dieser Spieler zieht 3 Karten und bindet dann bis zu 3 Zauber seiner Wahl von der Hand an seine Risse."},{"id":"XaxosTV","n":"Xaxos","t":"Herold der Leere","x":"TV","r":"D","e":"In Deinem Spieler-Zug während Aktionen ausführen: Wähle 1 anderen Spieler, der 1 Energie erhält und 1 zufällige Karte von seiner Hand abwirft. Bündele 1 deiner Risse. Heile 1 Leben. Zerstöre 1 Karte deiner Wahl auf deiner Hand oder in deinem Ablagestapel."},{"id":"Dezmodia","n":"Dezmodia","t":"Wunderkind der Leere","x":"WE","r":"C","e":"In Deinem Spieler-Zug während Aktionen ausführen: Wähle 1 Spieler, der 1 seiner aktiven Risse I oder II mit 1 deiner entsprechenden Sigillen-Risse ersetzt. Gebundene Zauber kommen zurück auf die Hand. Dann darf dieser Spieler sofort 1 Zauber seiner Wahl von der Hand an seine Risse binden."},{"id":"Garu","n":"Garu","t":"Vereidigter Beschützer","x":"WE","r":"C","e":"In Deinem Spieler-Zug während Aktionen ausführen: Wirf bis zu 4 deiner gebundenen Zauber ab. Füge 2 Schaden zu. +X Schaden. X = 4 pro gerade abgeworfenem Zauber. Dieser Schaden ist aufteilbar."},{"id":"Gex","n":"Gex","t":"Riss-Magier-Beraterin","x":"WE","r":"A","e":"In Deinem Spieler-Zug während Aktionen ausführen: Wähle bis zu 2 Karten in deinem Ablagestapel mit Æ-Kosten von 0. Zerstöre sie. Wähle 1 anderen Spieler, der 1 Karte zieht und 2 Leben heilt."},{"id":"Mazahaedron","n":"Mazahaedron","t":"Steinkreis-Mystiker","x":"WE","r":"B","e":"In Deinem Spieler-Zug während Aktionen ausführen: Du darfst gratis 1 Kristall mit Æ-Kosten von 4 oder weniger erwerben. Die Feste der letzten Ruhe heilt 4 Leben."},{"id":"MistWE","n":"Mist","t":"Leeren-Schreiter","x":"WE","r":"B","e":"In Deinem Spieler-Zug während Zauber wirken: Wähle bis zu 3 gebundene Zauber auf den Rissen der Spieler. Wirke sie. Nach jedem Wirken dieser Zauber: Wähle 1 anderen Spieler, der diesen Zauber auf die Hand nimmt (das muss nicht der Spieler sein, bei dem er gebunden war)."},{"id":"Quilius","n":"Quilius","t":"Riss-Magier-Assassine","x":"WE","r":"D","e":"In Deinem Spieler-Zug während Aktionen ausführen: Füge X Schaden zu. X = 2 pro Trophäe."},{"id":"Ulgimor","n":"Ulgimor","t":"Schattenhaut-Biest","x":"WE","r":"D","e":"In Deinem Spieler-Zug während Aktionen ausführen: Heile 6 Leben. Bist du ERSCHÖPFT? Wähle stattdessen 1 anderen Spieler, der 5 Leben heilt."},{"id":"YanMagda","n":"Yan Magda","t":"Erleuchtete im Exil","x":"WE","r":"B","e":"In Deinem Spieler-Zug während Aktionen ausführen: Erwirb gratis 1 Karte von 1 Vorrat deiner Wahl. Hast du 4 aktive Risse? Wähle 1 anderen Spieler. Dieser Spieler erwirbt gratis 1 Karte von 1 Vorrat seiner Wahl, die er oben auf sein Deck legt."}];
+const EXP={"AE":"Aeons End","Depths":"Aus den Tiefen","Nameless":"Das Namenlose","WE":"Für die Ewigkeit","OD":"Hinter der Finsternis","TV":"Die Leere","Legacy":"Legacy","LegacyDangerousKnowledge":"Gefährliches Wissen","NA":"Ein neues Zeitalter","TA":"Die Zeitlosen","IW":"In die Wildnis","SD":"Zerschmetterte Hoffnung","promos":"Promos"};
+const TIER_ORDER=['S','A','B','C','D'];
+let playerCount=4, proposals, chosen, swapSlot=null;
+const byId=Object.fromEntries(MAGES.map(m=>[m.id,m]));
+const $=id=>document.getElementById(id);
+function init(){
+  const start=['Bruno','Brama','Mist','Soskel','Nym'];
+  const ids=start.map(n=>MAGES.find(m=>m.n===n)).map(m=>m.id);
+  proposals=ids.slice(0,playerCount+1); chosen=[]; render();
+}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2200)}
+function el(tag,cls,html){const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e}
+function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function render(){
+  const g=$('grid');g.innerHTML='';
+  proposals.forEach((id,i)=>{
+    const m=byId[id], sel=chosen.includes(id), dis=!sel&&chosen.length>=playerCount;
+    const slot=el('div','slot');
+    const c=el('div','card'+(sel?' selected':'')+(dis?' disabled':''));
+    c.innerHTML=`<span class="tier ${m.r}">${m.r}</span><span class="card__name">${esc(m.n)}</span><span class="card__title">${esc(m.t)}</span><span class="card__effect">${esc(m.e)}</span><span class="card__meta">Magier · ${esc(EXP[m.x]||m.x)}</span>`;
+    c.id='card'+i;
+    c.onclick=()=>{ if(sel) chosen=chosen.filter(x=>x!==id); else if(!dis) chosen.push(id); render(); };
+    const row=el('div','actions-row');
+    const rr=el('button','btn btn--slot','🎲 Neu würfeln'); rr.onclick=()=>reroll(i);
+    const sw=el('button','btn btn--slot','Tauschen…'); sw.onclick=()=>openPicker(i);
+    row.append(rr,sw); slot.append(c,row); g.append(slot);
+  });
+  $('count').textContent=`${chosen.length} / ${playerCount}`;
+  $('hint').textContent=`Wähle genau ${playerCount} Magier. Mit 🎲 würfelst du einen einzelnen Vorschlag neu, mit „Tauschen…“ wählst du bewusst einen anderen Magier.`;
+  $('next').disabled=chosen.length!==playerCount;
+  const s=$('synergy'); s.hidden=chosen.length!==playerCount;
+  if(!s.hidden) s.innerHTML='<b>Neue Kombination</b><br>Diese Magierkombination hast du noch nie gespielt.';
+}
+function reroll(i){
+  const old=proposals[i];
+  const pool=MAGES.filter(m=>!proposals.includes(m.id));
+  if(!pool.length){toast('Kein weiterer Magier verfügbar.');return}
+  const pick=pool[Math.floor(Math.random()*pool.length)];
+  const wasSel=chosen.includes(old);
+  chosen=chosen.filter(x=>x!==old); proposals[i]=pick.id; render();
+  $('card'+i).classList.add('flash');
+  toast(`${byId[old].n} → ${pick.n}`+(wasSel?' (Auswahl aufgehoben)':''));
+}
+function openPicker(i){
+  swapSlot=i; $('ovTitle').textContent=`Magier tauschen — statt ${byId[proposals[i]].n}`; $('search').value=''; drawList(); $('ov').classList.add('open'); $('search').focus();
+}
+function drawList(){
+  const q=$('search').value.trim().toLowerCase(), b=$('ovBody'); b.innerHTML=''; let n=0;
+  TIER_ORDER.forEach(t=>{
+    const list=MAGES.filter(m=>m.r===t&&(!q||(m.n+' '+m.t).toLowerCase().includes(q)));
+    if(!list.length) return;
+    b.append(el('div','grp',`Tier ${t}`));
+    list.forEach(m=>{
+      const shown=proposals.includes(m.id), cur=proposals[swapSlot]===m.id, off=shown;
+      const r=el('div','row'+(off?' off':''),`<span class="tier ${m.r}">${m.r}</span><span><div class="row__name">${esc(m.n)}</div><div class="row__title">${esc(m.t)}</div></span><span class="row__tag">${cur?'aktuell':shown?'bereits vorgeschlagen':''}</span>`);
+      if(!off) r.onclick=()=>pickMage(m.id);
+      b.append(r); n++;
+    });
+  });
+  if(!n) b.append(el('div','grp','Keine Treffer'));
+  $('ovInfo').textContent=`${n} Magier · bereits vorgeschlagene sind gesperrt`;
+}
+function pickMage(id){
+  const old=proposals[swapSlot], wasSel=chosen.includes(old);
+  chosen=chosen.filter(x=>x!==old); proposals[swapSlot]=id; $('ov').classList.remove('open'); render();
+  $('card'+swapSlot).classList.add('flash');
+  toast(`${byId[old].n} → ${byId[id].n}`+(wasSel?' (Auswahl aufgehoben)':''));
+}
+$('search').oninput=drawList; $('ovClose').onclick=()=>$('ov').classList.remove('open');
+$('ov').onclick=e=>{if(e.target===$('ov'))$('ov').classList.remove('open')};
+$('reset').onclick=init;
+$('oneMore').onclick=()=>{playerCount=playerCount===4?2:playerCount+1;init()};
+init();
+</script>
+</body>
+</html>

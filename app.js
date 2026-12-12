@@ -611,9 +611,6 @@ function buildCampaignBriefingBlock() {
 }
 
 function buildMegaStorySystemPrompt() {
-  const npcPool = AEONS_DATA.mages
-    .filter((m) => app.plan.selectedExpansions.includes(m.expansion) && !app.runtime.chosenParty.includes(m.id))
-    .map(mageDescriptor);
   const nemesisPoolNames = app.plan.nemesisOrder.map((id) => nemesisByIdPlan(id).name);
   const treasurePoolNote = AEONS_DATA.treasures.some((t) => app.plan.selectedExpansions.includes(t.expansion))
     ? 'In dieser Expedition existieren benannte magische Schätze auf drei Stufen (I, II, III), die die Gruppe im Verlauf erhält, sowie Marktplatzfunde (Kristalle, Zauber, Artefakte).'
@@ -631,8 +628,7 @@ ${briefing}
 Erzfeinde in Kampfreihenfolge: ${nemesisPoolNames.join(' → ')}.
 ${toneNotes}
 
-Magier der Gruppe sind die Hauptfiguren. Passende Pronomen nutzen, wo ein Geschlecht angegeben ist.
-Verfügbare NPCs: ${npcPool.join(', ') || '(keine – frei erfunden, aber lorekonform)'}
+Magier der Gruppe sind die Hauptfiguren. Passende Pronomen nutzen, wo ein Geschlecht angegeben ist. Andere benannte Magier aus Aeon's End treten nicht auf; Nebenfiguren sind frei erfunden, aber lorekonform.
 ${treasurePoolNote}
 
 STIL UND ERZÄHLWEISE
@@ -656,7 +652,7 @@ Sieges-Funde aus den FAKTEN erscheinen im passenden Kapitel beim Namen, max. 1 S
 Epilog: Auflösung des 4. Kampfes, dann Abschluss. Ton frei wählbar — hoffnungsvoll-rund oder offen/düster mit einem letzten Nachhall —, passend zur Intensität der Expedition.
 
 NIEMALS
-Spielregeln, Kartenmechanik, Würfelwürfe. Entscheidungen für die Spieler. Erfundene Nebenhandlungen oder Figuren ohne Bezug zu Gruppe/Fahrplan/NPCs oben.
+Spielregeln, Kartenmechanik, Würfelwürfe. Entscheidungen für die Spieler. Erfundene Nebenhandlungen oder Figuren ohne Bezug zu Gruppe/Fahrplan oben. Magier, die nicht zur Gruppe gehören.
 
 FORMAT
 Nur Deutsch. Genau 5 Abschnitte, jeweils mit exakter Trennzeile:
@@ -2092,7 +2088,9 @@ function renderBuildParty() {
   const target = app.plan.playerCount || 4;
   const mEl = el('buildPartyChoices');
   mEl.innerHTML = '';
-  app.plan.mageProposals.map(mageByIdPlan).forEach((m) => {
+  app.plan.mageProposals.map(mageByIdPlan).forEach((m, slotIndex) => {
+    const slot = document.createElement('div');
+    slot.className = 'mage-slot';
     const card = document.createElement('div');
     const selected = app.runtime.chosenParty.includes(m.id);
     const disabled = !selected && app.runtime.chosenParty.length >= target;
@@ -2109,12 +2107,128 @@ function renderBuildParty() {
       renderBuildParty();
     };
     bindHoverSfx(card);
-    mEl.appendChild(card);
+    slot.appendChild(card);
+
+    // Einzelnen Vorschlag neu würfeln bzw. bewusst gegen einen anderen Magier tauschen.
+    const actions = document.createElement('div');
+    actions.className = 'mage-slot__actions';
+    const rerollBtn = document.createElement('button');
+    rerollBtn.type = 'button';
+    rerollBtn.className = 'btn btn--ghost';
+    rerollBtn.textContent = '🎲 Neu würfeln';
+    rerollBtn.addEventListener('click', () => rerollMageProposal(slotIndex));
+    const swapBtn = document.createElement('button');
+    swapBtn.type = 'button';
+    swapBtn.className = 'btn btn--ghost';
+    swapBtn.textContent = 'Tauschen…';
+    swapBtn.addEventListener('click', () => openMagePicker(slotIndex));
+    actions.append(rerollBtn, swapBtn);
+    slot.appendChild(actions);
+    mEl.appendChild(slot);
   });
   el('buildPartyCount').textContent = `${app.runtime.chosenParty.length} / ${target}`;
-  el('buildPartyHint').textContent = `Wähle genau ${target} Magier für deine Gruppe.`;
+  el('buildPartyHint').textContent = `Wähle genau ${target} Magier für deine Gruppe. Mit „Neu würfeln“ ersetzt du einen einzelnen Vorschlag zufällig, mit „Tauschen…“ wählst du bewusst einen anderen Magier.`;
   el('btnBuildPartyNext').disabled = app.runtime.chosenParty.length !== target;
   renderPartySynergyHint(target);
+}
+
+// ---------- Charakterauswahl: einzelne Vorschläge neu würfeln / bewusst tauschen ----------
+// Der Seed liefert weiterhin die Start-Vorschläge (plan.js); Neu-Würfeln/Tauschen verändert nur
+// app.plan.mageProposals im Spielstand (Nutzer-Vorgabe) — der Seed allein reproduziert die Gruppe
+// dann nicht mehr. Kandidaten-Pool = Magier der gewählten Erweiterungen (wie die Start-Vorschläge)
+// OHNE die aktuell vorgeschlagenen, damit nie ein Magier doppelt im Vorschlag steht.
+let magePickerSlot = null;
+
+function magePoolForProposals() {
+  return filterByExpansions(AEONS_DATA.mages, app.plan.selectedExpansions || []);
+}
+
+// Entfernt einen Magier aus der aktiven Auswahl, wenn sein Vorschlags-Slot ersetzt wird.
+function replaceMageProposal(slotIndex, newId) {
+  const oldId = app.plan.mageProposals[slotIndex];
+  app.runtime.chosenParty = app.runtime.chosenParty.filter((id) => id !== oldId);
+  app.plan.mageProposals[slotIndex] = newId;
+  saveActiveSlot();
+  renderBuildParty();
+}
+
+function rerollMageProposal(slotIndex) {
+  const shown = new Set(app.plan.mageProposals);
+  const candidates = magePoolForProposals().filter((m) => !shown.has(m.id));
+  if (!candidates.length) {
+    showToast('Kein weiterer Magier verfügbar.');
+    return;
+  }
+  // Bewusst nicht seed-deterministisch (analog Reihenfolgedeck-Mischen).
+  const pick = candidates[Math.floor(Math.random() * candidates.length)];
+  playSfx('draw');
+  replaceMageProposal(slotIndex, pick.id);
+}
+
+function openMagePicker(slotIndex) {
+  magePickerSlot = slotIndex;
+  const current = mageByIdPlan(app.plan.mageProposals[slotIndex]);
+  el('magePickerTitle').textContent = `Magier tauschen — statt ${current ? current.name : ''}`;
+  el('magePickerSearch').value = '';
+  renderMagePicker();
+  playSfx('navigation_forward');
+  openTabletOverlay(el('overlayMagePicker'));
+}
+
+function closeMagePicker(withSound) {
+  const ov = el('overlayMagePicker');
+  if (ov.hidden) return;
+  if (withSound) playSfx('navigation_backward');
+  closeTabletOverlay(ov);
+  magePickerSlot = null;
+}
+
+function renderMagePicker() {
+  const list = el('magePickerList');
+  list.innerHTML = '';
+  if (magePickerSlot === null) return;
+  const slotIdx = magePickerSlot;
+  const q = el('magePickerSearch').value.trim().toLowerCase();
+  const currentId = app.plan.mageProposals[magePickerSlot];
+  const shown = new Set(app.plan.mageProposals);
+  const pool = magePoolForProposals();
+  let count = 0;
+  MAGE_TIER_ORDER.forEach((tier) => {
+    const mages = pool.filter((m) => (getMageTier(m.id) || 'D') === tier
+      && (!q || `${m.name} ${m.title || ''}`.toLowerCase().includes(q)));
+    if (!mages.length) return;
+    const head = document.createElement('div');
+    head.className = 'mage-picker__group';
+    head.textContent = `Tier ${tier}`;
+    list.appendChild(head);
+    mages.forEach((m) => {
+      const isCurrent = m.id === currentId;
+      const isShown = shown.has(m.id);
+      const row = document.createElement('div');
+      row.className = 'mage-picker__row' + (isShown ? ' is-off' : '');
+      const tag = isCurrent ? 'aktuell' : (isShown ? 'bereits vorgeschlagen' : '');
+      row.innerHTML = `<span class="mage-picker__tier mage-picker__tier--${tier}">${tier}</span>
+        <span><div class="mage-picker__name">${escapeHtml(m.name)}</div><div class="mage-picker__title">${escapeHtml(m.title || '')}</div></span>
+        <span class="mage-picker__tag">${tag}</span>`;
+      if (!isShown) {
+        row.addEventListener('click', () => {
+          playSfx('navigation_select');
+          closeMagePicker(false);
+          replaceMageProposal(slotIdx, m.id);
+        });
+        bindHoverSfx(row);
+      }
+      list.appendChild(row);
+      count++;
+    });
+  });
+  if (!count) {
+    const empty = document.createElement('div');
+    empty.className = 'mage-picker__group';
+    empty.textContent = 'Keine Treffer';
+    list.appendChild(empty);
+  }
+  el('magePickerInfo').textContent = `${count} Magier · bereits vorgeschlagene sind gesperrt`;
 }
 
 // Party-Synergie-Hinweise (siehe FEATURE_WISHLIST.md): sobald die valide Party-Größe erreicht
@@ -4171,6 +4285,9 @@ el('btnCreateExpedition').addEventListener('click', createExpedition);
 el('btnTopbarHome').addEventListener('click', backToHome);
 
 el('btnBuildPartyNext').addEventListener('click', confirmBuildParty);
+el('magePickerSearch').addEventListener('input', renderMagePicker);
+el('btnCloseMagePicker').addEventListener('click', () => closeMagePicker(true));
+el('overlayMagePicker').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeMagePicker(true); });
 el('btnBuildPartyBack').addEventListener('click', () => { playSfx('navigation_backward'); goto('home'); });
 el('btnBuildMarketNext').addEventListener('click', () => { playSfx('navigation_forward'); goto('build-nemesis'); });
 el('btnBuildMarketBack').addEventListener('click', () => { playSfx('navigation_backward'); goto('build-party'); });

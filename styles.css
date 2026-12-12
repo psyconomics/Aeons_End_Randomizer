@@ -2450,6 +2450,69 @@ main#app:has(#screen-battle:not([hidden]) #combatTabletView:not([hidden])) {
 
 body.tablet-scroll-lock { overflow: hidden; height: 100vh; }
 
+/* ---- Charakterauswahl: Neu würfeln / Tauschen (siehe renderBuildParty()/renderMagePicker()) ---- */
+.mage-slot { display: flex; flex-direction: column; gap: 8px; width: var(--card-w); }
+.mage-slot__actions { display: flex; gap: 8px; }
+.mage-slot__actions .btn { flex: 1; padding: 10px 8px; min-height: 44px; font-size: 0.86rem; touch-action: manipulation; }
+.mage-picker { max-width: min(640px, 97vw); }
+.mage-picker__search {
+  width: 100%;
+  margin: 12px 0 6px;
+  padding: 11px 12px;
+  border-radius: 3px;
+  border: 1px solid var(--line);
+  background: var(--void);
+  color: var(--parchment);
+  font-family: var(--sans);
+  font-size: 1rem;
+}
+.mage-picker__group {
+  font-family: var(--sans);
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--parchment-dim);
+  padding: 12px 8px 4px;
+}
+.mage-picker__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 8px;
+  border-radius: 3px;
+  cursor: pointer;
+  min-height: 48px;
+  touch-action: manipulation;
+}
+.mage-picker__row:hover { background: var(--deep-2); }
+.mage-picker__row.is-off { opacity: 0.4; cursor: not-allowed; }
+.mage-picker__row.is-off:hover { background: none; }
+.mage-picker__tier {
+  flex-shrink: 0;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--serif-display);
+  font-size: 0.92rem;
+  color: var(--void);
+  border: 1px solid rgba(0,0,0,0.3);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.45);
+}
+.mage-picker__tier--S { background: var(--tier-s); }
+.mage-picker__tier--A { background: var(--tier-a); }
+.mage-picker__tier--B { background: var(--tier-b); }
+.mage-picker__tier--C { background: var(--tier-c); }
+.mage-picker__tier--D { background: var(--tier-d); color: var(--parchment); }
+.mage-picker__name { font-family: var(--serif-display); font-size: 1.02rem; }
+.mage-picker__title { color: var(--parchment-dim); font-size: 0.85rem; font-style: italic; }
+.mage-picker__tag { margin-left: auto; font-family: var(--sans); font-size: 0.72rem; color: var(--parchment-dim); text-align: right; }
+.mage-picker__foot { padding-top: 10px; border-top: 1px solid var(--line); margin-top: 6px; font-family: var(--sans); font-size: 0.82rem; color: var(--parchment-dim); }
+.mage-picker__list { overflow-y: auto; max-height: 58vh; }
+
 /* ============================================================
    Errungenschaften / Badge-Komponente (aus archive/badge-component-preview.html)
    Icons: inline SVG (siehe achievements.js) — bewusst keine Icon-Font/clip-path (iPad/Safari).
