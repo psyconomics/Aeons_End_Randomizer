@@ -270,7 +270,7 @@ function getImprovedCardsForFight(plan, level, fightIndex) {
  *   selectedExpansions: string[]           // Pool für Magier/Erzfeinde/Schätze UND Marktplatzkarten
  *   activeMarketSetupIds: string[]         // in den Optionen aktivierte Marktplatz-Setup-IDs
  *   playerCount: number (optional, 2/3/4, Default 4)  // Punkt 26: Spieleranzahl der Kampagne;
- *     steuert die Anzahl der Magier-Vorschläge (playerCount + 1) sowie später die geforderte
+ *     steuert die Anzahl der Magier-Vorschläge (= playerCount) sowie später die geforderte
  *     Party-Größe in der Kaserne.
  *   easyMode: boolean (optional, Default false)  // Variante "4 Spieler: einfaches Spiel":
  *     playerCount bleibt unverändert 4 (identische Party-/Magier-/Schatz-Validierung UND
@@ -300,9 +300,9 @@ function generateExpeditionPlan(options) {
   const nemesesPool = filterByExpansions(AEONS_DATA.nemeses, selectedExpansions);
   const marketplacePool = filterByExpansions(AEONS_DATA.marketplaceCards, marketplaceExpansions);
 
-  // Magier-Vorschläge (deterministisch geshuffelt): immer Spieleranzahl + 1 (Punkt 26).
+  // Magier-Vorschläge (deterministisch geshuffelt): immer genau Spieleranzahl (Nutzer-Vorgabe 2026-12, früher +1).
   const mageShuffle = seededShuffle(seededRng(rngSeed, ['plan', 'mageProposals']), magesPool);
-  const mageProposals = mageShuffle.slice(0, Math.min(playerCount + 1, mageShuffle.length)).map((m) => m.id);
+  const mageProposals = mageShuffle.slice(0, Math.min(playerCount, mageShuffle.length)).map((m) => m.id);
 
   // 4 Erzfeinde: entsprechend der Regel des Original-Randomizers wird für jeden Kampf (1-4) genau
   // 1 Erzfeind mit dem zum Kampf passenden Expedition Rating (1-4) gezogen. Das ist keine bloße

@@ -2053,7 +2053,7 @@ function createExpedition() {
   const setupSelect = el('newExpeditionMarketSetup');
   const marketSetupId = setupSelect ? setupSelect.value : '';
   // Punkt 26: Spieleranzahl ist Pflichtfeld (Default 4) — steuert Magier-Vorschläge
-  // (Spieleranzahl + 1) sowie die spätere geforderte Party-Größe.
+  // (= Spieleranzahl) sowie die spätere geforderte Party-Größe.
   // "4-easy" = Variante "4 Spieler: einfaches Spiel": zählt für ALLE Validierungen (Party-Größe,
   // Magier-Vorschläge, Schatz-Ziele) UND für den Nemesis-A/V-Kartenaufbau exakt wie die normale
   // Option "4" (keine eigene Spiellogik) — easyMode ist nur eine informative Markierung der
