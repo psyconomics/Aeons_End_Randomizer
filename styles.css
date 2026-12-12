@@ -1904,10 +1904,16 @@ main#app:has(#screen-battle:not([hidden]) #combatTabletView:not([hidden])) {
    teilen (Refactoring 2026-10-06, siehe [[aeons_end_tablet_kampf_optimierung]] Punkt 3) — nur im
    Tablet-Overlay, nicht in der Klassik-Ansicht (dort bleibt tord-reveal-row inline im Panel
    eingebettet, keine eigene Größenanhebung nötig). */
-.tablet-overlay .tord-reveal-row { gap: 18px; }
-.tablet-overlay .tord-reveal-row .turn-card { --tc-w: var(--tord-overlay-card-w); --tc-h: var(--tord-overlay-card-h); }
-.tablet-overlay .tord-reveal-row .turn-card__label { font-size: 4.5rem; }
-.tablet-overlay .tord-reveal-row .turn-card__label--split { font-size: 3.3rem; }
+/* Wie beim Ablagestapel (siehe .tord-history-row unten): immer nur EINE Zeile (max. 6 Karten) —
+   Kartenbreite = min(Overlay-Standardgröße, Sechstel der Zeilenbreite), Höhe/Beschriftung skalieren
+   über --tc-w mit. Nutzerwunsch 2026-12. */
+.tablet-overlay .tord-reveal-row { gap: 12px; flex-wrap: nowrap; container-type: inline-size; }
+.tablet-overlay .tord-reveal-row .turn-card {
+  --tc-w: min(var(--tord-overlay-card-w), calc((100cqw - 5 * 12px - 6px) / 6));
+  --tc-h: calc(var(--tc-w) * 268 / 192);
+}
+.tablet-overlay .tord-reveal-row .turn-card__label { font-size: calc(var(--tc-w) * 0.375); }
+.tablet-overlay .tord-reveal-row .turn-card__label--split { font-size: calc(var(--tc-w) * 0.275); }
 /* Pfeil-Buttons (◂▸) zum Umsortieren proportional mit den größeren Karten mitvergrößert. */
 .tablet-overlay .tord-reveal-item__nudge { gap: 10px; }
 .tablet-overlay .tord-nudge-btn {
@@ -1967,10 +1973,19 @@ main#app:has(#screen-battle:not([hidden]) #combatTabletView:not([hidden])) {
    kommen aus --tord-overlay-card-w/-h (siehe :root). Gilt auch für die Kartenvorschau bei
    "Spielerkarte zurückmischen" / "Erzfeindkarte zurückmischen" (.tord-special-picker-row, siehe
    unten). */
-.tablet-overlay .tord-history-row { gap: 18px; }
-.tablet-overlay .tord-history-row .turn-card { --tc-w: var(--tord-overlay-card-w); --tc-h: var(--tord-overlay-card-h); }
-.tablet-overlay .tord-history-row .turn-card__label { font-size: 4.5rem; }
-.tablet-overlay .tord-history-row .turn-card__label--split { font-size: 3.3rem; }
+/* Nutzerwunsch 2026-12: Ablagestapel-Overlay zeigt IMMER nur eine Zeile (max. 6 Karten, siehe
+   TORD_PLAYER_COUNT_DECKS). Die Kartenbreite ist daher die kleinere von --tord-overlay-card-w und
+   dem gleichmäßigen Sechstel der Zeilenbreite (Container-Query-Einheit cqw) — bei breiten Screens
+   bleibt es bei der gemeinsamen Overlay-Größe, auf schmaleren Tablets schrumpfen die Karten
+   proportional (Höhe und Beschriftung skalieren über --tc-w mit). Gilt bewusst nur für diese Zeile,
+   Reihenfolgedeck und Zurückmischen-Vorschau behalten die feste Größe. */
+.tablet-overlay .tord-history-row { gap: 12px; flex-wrap: nowrap; container-type: inline-size; }
+.tablet-overlay .tord-history-row .turn-card {
+  --tc-w: min(var(--tord-overlay-card-w), calc((100cqw - 5 * 12px - 6px) / 6));
+  --tc-h: calc(var(--tc-w) * 268 / 192);
+}
+.tablet-overlay .tord-history-row .turn-card__label { font-size: calc(var(--tc-w) * 0.375); }
+.tablet-overlay .tord-history-row .turn-card__label--split { font-size: calc(var(--tc-w) * 0.275); }
 .tord-history-item {
   display: flex;
   flex-direction: column;
