@@ -203,6 +203,7 @@ function freshStats() {
     counters: { expeditionsCompleted: 0, expeditionsWon: 0, winStreak: 0, flawlessStreak: 0, lastResult: null },
     nemesesDefeated: [],
     everActive: { zauber: [], kristall: [], relic: [], schatz: [] },
+    everActiveResetV2: true,
     highscoresByPlayerCount: { 2: [], 3: [], 4: [] },
     nemesisStats: {},
     partyCombos: {},
@@ -222,6 +223,13 @@ function loadStats() {
       // Migration: ältere Stats ohne Errungenschaften-Felder bekommen die Defaults.
       merged.counters = Object.assign({}, fresh.counters, parsed.counters);
       merged.everActive = Object.assign({}, fresh.everActive, parsed.everActive);
+      // Einmalige Migration (2026-12): bisherige "jemals aktiv"-Zähler enthielten Seed-Karten des
+      // Start-Marktplatzes und wurden auf Nutzerwunsch auf null gesetzt. Freigeschaltete
+      // Errungenschaften (merged.achievements) bleiben unberührt.
+      if (!parsed.everActiveResetV2) {
+        merged.everActive = freshStats().everActive;
+        merged.everActiveResetV2 = true;
+      }
       if (!Array.isArray(merged.nemesesDefeated)) merged.nemesesDefeated = [];
       return merged;
     }
@@ -1408,6 +1416,8 @@ function confirmWinBanish() {
     });
     app.runtime.pendingTreasureAward = null;
     ensureCurrentTreasures(award.selectedIds);
+    // Aktive Schatzwahl zählt für "jemals aktiv gehabt" (Errungenschaften) — nur die gewählten.
+    if (trackEverActiveTreasureIds(award.selectedIds)) saveStats();
   }
 
   saveActiveSlot();
@@ -2075,7 +2085,8 @@ function createExpedition() {
   // Errungenschaften "Hartnäckig": Expedition wurde direkt nach einer finalen Niederlage gestartet.
   app.runtime.followsDefeat = app.stats.counters.lastResult === 'lost';
   saveActiveSlot();
-  evaluateAchievements({ event: 'state' }); // Start-Marktplatz zählt als aktiv
+  // Start-Marktplatz stammt aus dem Seed und zählt NICHT für Errungenschaften (Nutzer-Vorgabe
+  // 2026-12) — daher hier keine Auswertung mehr.
   playSfx('create_expedition');
   goto('build-party');
 }
@@ -2848,6 +2859,7 @@ function syncBarracksIfValid() {
   saveActiveSlot();
   // Errungenschaften: erfolgreicher Kaserne-Commit = Trackingpunkt für "jemals aktiv im Marktplatz".
   trackPlayedMages();
+  if (trackEverActive()) saveStats();
   evaluateAchievements({ event: 'state' });
 }
 

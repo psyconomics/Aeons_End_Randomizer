@@ -238,9 +238,20 @@ function achProgress(a) {
 
 // ---------- Lifetime-Tracking (Trackingpunkt = Kaserne-Commit) ----------
 
-// Trägt die aktuell AKTIVEN Marktplatzkarten/Schätze in die Lifetime-Sets ein. Aufgerufen aus
-// syncBarracksIfValid() (jeder gültige Kaserne-Commit), beim Anlegen der Expedition (Start-
-// Marktplatz) sowie vor jeder Auswertung als Absicherung (z. B. neue Schätze nach einem Sieg).
+// Trägt die aktuell AKTIVEN Marktplatzkarten/Schätze in die Lifetime-Sets ein. Aufgerufen NUR aus
+// syncBarracksIfValid() (jeder gültige Kaserne-Commit = aktive Entscheidung des Spielers). Der
+// Start-Marktplatz und Sieg-Beute zählen nicht automatisch. Schatzwahl nach Sieg: siehe
+// trackEverActiveTreasureIds().
+function trackEverActiveTreasureIds(ids) {
+  if (!app.stats) return false;
+  const e = app.stats.everActive;
+  let changed = false;
+  (ids || []).forEach((id) => {
+    if (treasureByIdPlan(id) && !e.schatz.includes(id)) { e.schatz.push(id); changed = true; }
+  });
+  return changed;
+}
+
 function trackEverActive() {
   if (!app.runtime || !app.stats) return;
   const e = app.stats.everActive;
@@ -311,7 +322,11 @@ function achRecordForExpedition(list) {
 function evaluateAchievements(ctx) {
   if (!app.stats) return [];
   ctx = Object.assign({ event: 'state', runtime: app.runtime, plan: app.plan }, ctx || {});
-  const changedTracking = trackEverActive();
+  // Kein automatisches trackEverActive() mehr (Nutzer-Vorgabe 2026-12): "jemals aktiv gehabt"-Sets
+  // werden ausschließlich bei aktiven Entscheidungen gefüllt — Kaserne-Commit (syncBarracksIfValid())
+  // und Schatzwahl nach einem Sieg (confirmWinBanish()). Seed-Karten (Start-Marktplatz, Sieg-Beute)
+  // zählen nie von selbst.
+  const changedTracking = false;
   const unlocked = [];
   const now = Date.now();
 
