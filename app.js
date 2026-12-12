@@ -2099,6 +2099,16 @@ function renderBuildParty() {
   // Punkt 26: es muss GENAU die bei der Kampagnenerstellung festgelegte Spieleranzahl an
   // Magiern gewählt werden (nicht mehr "bis zu 4").
   const target = app.plan.playerCount || 4;
+  // Es werden immer genau so viele Magier vorgeschlagen wie Spieler (Nutzer-Vorgabe 2026-12).
+  // Ältere Spielstände mit Spieleranzahl + 1 Vorschlägen werden hier gekürzt: bereits gewählte
+  // Magier bleiben erhalten, danach in Original-Reihenfolge aufgefüllt.
+  if (app.plan.mageProposals.length > target) {
+    const chosen = app.plan.mageProposals.filter((id) => app.runtime.chosenParty.includes(id));
+    const rest = app.plan.mageProposals.filter((id) => !chosen.includes(id));
+    const keep = new Set(chosen.concat(rest).slice(0, target));
+    app.plan.mageProposals = app.plan.mageProposals.filter((id) => keep.has(id));
+    saveActiveSlot();
+  }
   const mEl = el('buildPartyChoices');
   mEl.innerHTML = '';
   app.plan.mageProposals.map(mageByIdPlan).forEach((m, slotIndex) => {
